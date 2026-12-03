@@ -5,6 +5,9 @@ Requires the 'cryptography' package. Never commit the generated private keys.
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import ipaddress
+import os
+import socket
 from pathlib import Path
 
 from cryptography import x509
@@ -25,6 +28,27 @@ def main() -> None:
         x509.NameAttribute(NameOID.ORGANIZATION_NAME, "ULTRON Development"),
     ])
     now = datetime.now(timezone.utc)
+    san_entries = [
+        x509.DNSName("localhost"),
+        x509.DNSName(socket.gethostname()),
+        x509.IPAddress(ipaddress.ip_address("127.0.0.1")),
+        x509.IPAddress(ipaddress.ip_address("::1")),
+    ]
+    requested_ip = os.environ.get("ULTRON_DASHBOARD_CERT_IP", "").strip()
+    if not requested_ip:
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+                probe.connect(("192.0.2.1", 80))
+                requested_ip = probe.getsockname()[0]
+        except OSError:
+            requested_ip = ""
+    if requested_ip:
+        try:
+            address = ipaddress.ip_address(requested_ip)
+            if not address.is_loopback and not address.is_unspecified:
+                san_entries.append(x509.IPAddress(address))
+        except ValueError:
+            raise SystemExit("ULTRON_DASHBOARD_CERT_IP must be a valid IP address")
     cert = (
         x509.CertificateBuilder()
         .subject_name(subject)
@@ -34,11 +58,7 @@ def main() -> None:
         .not_valid_before(now - timedelta(minutes=5))
         .not_valid_after(now + timedelta(days=180))
         .add_extension(
-            x509.SubjectAlternativeName([
-                x509.DNSName("localhost"),
-                x509.IPAddress(__import__("ipaddress").ip_address("127.0.0.1")),
-                x509.IPAddress(__import__("ipaddress").ip_address("::1")),
-            ]),
+            x509.SubjectAlternativeName(san_entries),
             critical=False,
         )
         .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
