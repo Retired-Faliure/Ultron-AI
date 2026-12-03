@@ -92,12 +92,6 @@ def _decrypt_cbc(aes_key: bytes, enc_b64: str) -> str:
     return (unpadder.update(padded) + unpadder.finalize()).decode('utf-8')
 
 
-# ── CryptoJS (auto-download once, served locally) ─────────────────────────────
-_CRYPTOJS_CDN  = ("https://cdnjs.cloudflare.com/ajax/libs/"
-                  "crypto-js/4.2.0/crypto-js.min.js")
-_CRYPTOJS_FILE = STATIC_DIR / "crypto-js.min.js"
-
-
 def _ensure_network_access(port: int) -> None:
     """Never modify firewall rules or network profiles automatically."""
     print(f"[Dashboard] No firewall changes were made. Configure TCP {port} manually if needed.")
@@ -105,11 +99,6 @@ def _ensure_network_access(port: int) -> None:
 
 def _lan_enabled() -> bool:
     return os.environ.get("ULTRON_DASHBOARD_ALLOW_LAN", "").strip().lower() in {"1", "true", "yes", "on"}
-
-
-def _ensure_crypto_js() -> None:
-    if not _CRYPTOJS_FILE.exists():
-        print("[Dashboard] Local CryptoJS asset missing; automatic network downloads are disabled.")
 
 
 # ── helpers ───────────────────────────────────────────────────────────────────
@@ -264,14 +253,10 @@ class DashboardServer:
             tok = req.headers.get("authorization", "").removeprefix("Bearer ").strip()
             return bool(tok) and tok in self._tokens
 
-        # serve CryptoJS from local cache, fallback to CDN redirect
+        # The current local dashboard does not use third-party client-side crypto.
         @app.get("/static/crypto.js")
         async def serve_crypto():
-            if _CRYPTOJS_FILE.exists():
-                return FileResponse(str(_CRYPTOJS_FILE),
-                                    media_type="application/javascript")
-            from fastapi.responses import RedirectResponse
-            return RedirectResponse(_CRYPTOJS_CDN)
+            return JSONResponse({"error": "Client-side crypto asset is not part of this build"}, status_code=404)
 
         _no_cache_headers = {
             "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
