@@ -204,6 +204,8 @@ def move_file(path: str, name: str = "", destination: str = "", overwrite: bool 
 
         if dst.is_dir():
             dst = dst / src.name
+        if not _is_safe_path(dst):
+            return f"Access denied (resolved destination): {dst}"
         if dst.exists() and not overwrite:
             return f"Destination already exists; pass confirm=true to overwrite: {dst.name}"
 
@@ -215,7 +217,7 @@ def move_file(path: str, name: str = "", destination: str = "", overwrite: bool 
         return f"Could not move: {e}"
 
 
-def copy_file(path: str, name: str = "", destination: str = "") -> str:
+def copy_file(path: str, name: str = "", destination: str = "", overwrite: bool = False) -> str:
     try:
         base = _resolve_path(path)
         src  = (base / name) if name else base
@@ -232,6 +234,10 @@ def copy_file(path: str, name: str = "", destination: str = "") -> str:
 
         if dst.is_dir():
             dst = dst / src.name
+        if not _is_safe_path(dst):
+            return f"Access denied (resolved destination): {dst}"
+        if dst.exists() and not overwrite:
+            return f"Destination already exists; pass confirm=true to overwrite: {dst.name}"
 
         dst.parent.mkdir(parents=True, exist_ok=True)
 
@@ -257,7 +263,11 @@ def rename_file(path: str, name: str = "", new_name: str = "") -> str:
         if not new_name:
             return "No new name provided."
 
+        if Path(new_name).name != new_name or new_name in {".", ".."}:
+            return "Invalid new name. Provide a filename only, without path separators."
         new_path = target.parent / new_name
+        if not _is_safe_path(new_path):
+            return f"Access denied (resolved destination): {new_path}"
         if new_path.exists():
             return f"A file named '{new_name}' already exists here."
 
@@ -510,7 +520,8 @@ def file_controller(
                              overwrite=params.get("overwrite") is True)
 
         elif action == "copy":
-            return copy_file(path, name=name, destination=params.get("destination", ""))
+            return copy_file(path, name=name, destination=params.get("destination", ""),
+                             overwrite=params.get("confirm") is True)
 
         elif action == "rename":
             return rename_file(path, name=name, new_name=params.get("new_name", ""))
