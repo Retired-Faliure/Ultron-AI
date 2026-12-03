@@ -71,6 +71,10 @@ The dashboard is **localhost-only by default**. It must not be exposed to a LAN 
 
 To request LAN binding, set `ULTRON_DASHBOARD_ALLOW_LAN=1` and configure a valid local TLS certificate using `python scripts/generate_dev_cert.py`. The generated self-signed certificate is for development only; it is not a trusted production certificate. No firewall rules are changed automatically.
 
+## Roadmap
+
+See [docs/ROADMAP.md](docs/ROADMAP.md) for the staged engineering plan and release gates.
+
 ## Developer workflow
 
 ```powershell
