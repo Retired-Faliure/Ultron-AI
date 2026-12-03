@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments and packaging
+.venv/
+venv/
+env/
+ENV/
+build/
+dist/
+*.egg-info/
+*.spec
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+config/api_keys.json
+config/certs/
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+
+# Runtime state and user data
+memory/long_term.json
+memory/cmr_records.json
+memory/reminders.json
+memory/*.db
+logs/
+*.log
+uploads/
+scratch/
+.ultron_setup_complete
+
+# Browser profiles and generated projects
+browser_profile/
+playwright_profile/
+UltronProjects/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
