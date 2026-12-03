@@ -78,7 +78,7 @@ python -m compileall -q .
 python -m unittest discover -s tests -v
 ```
 
-The test suite is being built. A clean compile is not proof that GUI, audio, browser, API, or hardware integrations work.
+A small regression suite currently checks generated-project path traversal. CI also compiles all Python sources. A clean compile is not proof that GUI, audio, browser, API, or hardware integrations work.
 
 ## Repository layout
 
